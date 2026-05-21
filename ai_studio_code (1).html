@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo Digital - WhatsApp</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #e91e63; /* Cor estilo iFood */
+            --secondary-color: #25d366; /* Cor WhatsApp */
+            --bg-color: #f7f7f7;
+            --text-dark: #333;
+            --text-light: #777;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body { background-color: var(--bg-color); color: var(--text-dark); padding-bottom: 80px; }
+
+        /* Header */
+        header { background: white; padding: 20px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .logo { width: 80px; height: 80px; border-radius: 50%; background: #ddd; margin-bottom: 10px; object-fit: cover; }
+        
+        /* Categorias */
+        .categories {
+            display: flex; overflow-x: auto; padding: 15px; background: white;
+            position: sticky; top: 0; z-index: 10; gap: 10px; scrollbar-width: none;
+        }
+        .categories::-webkit-scrollbar { display: none; }
+        .category-btn {
+            padding: 8px 20px; border-radius: 20px; border: 1px solid var(--primary-color);
+            background: white; color: var(--primary-color); white-space: nowrap; cursor: pointer;
+        }
+        .category-btn.active { background: var(--primary-color); color: white; }
+
+        /* Produtos */
+        .container { padding: 15px; max-width: 600px; margin: auto; }
+        .product-card {
+            background: white; border-radius: 12px; padding: 12px; margin-bottom: 15px;
+            display: flex; gap: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .product-img { width: 90px; height: 90px; border-radius: 8px; object-fit: cover; }
+        .product-info { flex: 1; }
+        .product-name { font-weight: bold; font-size: 1.1rem; margin-bottom: 4px; }
+        .product-desc { font-size: 0.85rem; color: var(--text-light); margin-bottom: 8px; }
+        .product-price { color: #2e7d32; font-weight: bold; }
+        .add-btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 5px 15px; border-radius: 5px; cursor: pointer;
+        }
+
+        /* Carrinho Modal */
+        #cart-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 100; display: none; overflow-y: auto; padding: 20px;
+        }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 10px 0; }
+        
+        /* Formulário */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9rem; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem;
+        }
+
+        /* Barra Fixa Inferior */
+        .bottom-bar {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: white;
+            padding: 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: flex;
+            justify-content: space-between; align-items: center; z-index: 50;
+        }
+        .btn-finish {
+            background: var(--primary-color); color: white; border: none;
+            padding: 12px 25px; border-radius: 8px; font-weight: bold; cursor: pointer;
+        }
+
+        /* PIX Box */
+        .pix-box {
+            background: #e3f2fd; border: 1px dashed #2196f3; padding: 15px;
+            border-radius: 8px; margin-top: 10px; display: none; text-align: center;
+        }
+        .pix-qr { width: 150px; height: 150px; margin: 10px auto; background: #ccc; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <img src="https://via.placeholder.com/100" alt="Logo" class="logo">
+    <h1>Lanches do João</h1>
+    <p><i class="fas fa-motorcycle"></i> Entrega: 30-50 min • Mínimo: R$ 20,00</p>
+</header>
+
+<nav class="categories" id="category-list">
+    <!-- Categorias via JS -->
+</nav>
+
+<div class="container" id="product-list">
+    <!-- Produtos via JS -->
+</div>
+
+<!-- Barra de Finalização -->
+<div class="bottom-bar">
+    <div>
+        <small>Total (sem entrega)</small>
+        <div style="font-size: 1.2rem; font-weight: bold;" id="bar-total">R$ 0,00</div>
+    </div>
+    <button class="btn-finish" onclick="toggleCart(true)">Ver Pedido</button>
+</div>
+
+<!-- Modal do Carrinho -->
+<div id="cart-modal">
+    <div style="display: flex; align-items: center; margin-bottom: 20px;">
+        <button onclick="toggleCart(false)" style="border: none; background: none; font-size: 1.5rem; margin-right: 15px;"><i class="fas fa-arrow-left"></i></button>
+        <h2>Meu Pedido</h2>
+    </div>
+
+    <div id="cart-items-list"></div>
+
+    <div style="margin: 20px 0; border-top: 2px solid #eee; padding-top: 10px;">
+        <div style="display: flex; justify-content: space-between;"><span>Subtotal:</span> <span id="cart-subtotal">R$ 0,00</span></div>
+        <div style="display: flex; justify-content: space-between;"><span>Taxa de Entrega:</span> <span id="cart-delivery">R$ 0,00</span></div>
+        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.2rem; margin-top: 10px;">
+            <span>Total:</span> <span id="cart-total-final">R$ 0,00</span>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Nome Completo</label>
+        <input type="text" id="cust-name" placeholder="Como te chamamos?">
+    </div>
+
+    <div class="form-group">
+        <label>Tipo de Entrega</label>
+        <select id="delivery-type" onchange="handleDeliveryChange()">
+            <option value="delivery">Entrega em Casa</option>
+            <option value="pickup">Retirar no Local</option>
+        </select>
+    </div>
+
+    <div id="address-fields">
+        <div class="form-group">
+            <label>Endereço Completo</label>
+            <input type="text" id="cust-address" placeholder="Rua, número, bairro">
+        </div>
+        <div class="form-group">
+            <label>Ponto de Referência</label>
+            <input type="text" id="cust-ref" placeholder="Ex: Próximo ao mercado">
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Forma de Pagamento</label>
+        <select id="payment-method" onchange="handlePaymentChange()">
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Cartão">Cartão (Maquininha)</option>
+            <option value="PIX">PIX</option>
+        </select>
+    </div>
+
+    <div id="pix-info" class="pix-box">
+        <p><strong>Chave PIX:</strong> 123.456.789-00</p>
+        <p><small>Nome: João Lanches LTDA</small></p>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=CHAVE-PIX-AQUI" alt="QR Code PIX" class="pix-qr">
+        <p><small>Pague e envie o comprovante após finalizar</small></p>
+    </div>
+
+    <div class="form-group">
+        <label>Observações do Pedido</label>
+        <textarea id="cust-obs" rows="2" placeholder="Ex: Sem cebola, trocar por maionese..."></textarea>
+    </div>
+
+    <button class="btn-finish" style="width: 100%; background: var(--secondary-color); font-size: 1.1rem;" onclick="sendWhatsApp()">
+        <i class="fab fa-whatsapp"></i> ENVIAR PEDIDO VIA WHATSAPP
+    </button>
+    <br><br>
+</div>
+
+<script>
+    /* ============================================================
+       CONFIGURAÇÕES DO CATALOGO
+       ============================================================ */
+    const CONFIG = {
+        whatsapp: "5511999999999", // Seu número com DDD (sem + ou -)
+        deliveryFee: 5.00,
+        minOrder: 20.00,
+        pixKey: "123.456.789-00"
+    };
+
+    const PRODUCTS = [
+        { id: 1, category: "Hambúrgueres", name: "X-Burguer Clássico", desc: "Pão, carne 150g, queijo e maionese artesanal.", price: 22.90, img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200" },
+        { id: 2, category: "Hambúrgueres", name: "X-Salada", desc: "Carne, queijo, alface, tomate e molho especial.", price: 25.00, img: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=200" },
+        { id: 3, category: "Bebidas", name: "Coca-Cola 2L", desc: "Garrafa retornável bem gelada.", price: 12.00, img: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=200" },
+        { id: 4, category: "Bebidas", name: "Suco Natural", desc: "Laranja 500ml.", price: 8.50, img: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=200" },
+        { id: 5, category: "Porções", name: "Batata Frita G", desc: "500g de batata crocante com cheddar.", price: 35.00, img: "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=200" },
+    ];
+
+    /* ============================================================
+       LÓGICA DO SISTEMA
+       ============================================================ */
+    let cart = [];
+
+    // Inicialização
+    function init() {
+        renderCategories();
+        renderProducts();
+        updateCartUI();
+    }
+
+    function renderCategories() {
+        const categories = ["Todos", ...new Set(PRODUCTS.map(p => p.category))];
+        const container = document.getElementById('category-list');
+        container.innerHTML = categories.map(cat => `
+            <button class="category-btn ${cat === 'Todos' ? 'active' : ''}" onclick="filterCategory('${cat}', this)">${cat}</button>
+        `).join('');
+    }
+
+    function renderProducts(filter = "Todos") {
+        const container = document.getElementById('product-list');
+        const filtered = filter === "Todos" ? PRODUCTS : PRODUCTS.filter(p => p.category === filter);
+        
+        container.innerHTML = filtered.map(p => `
+            <div class="product-card">
+                <img src="${p.img}" class="product-img">
+                <div class="product-info">
+                    <div class="product-name">${p.name}</div>
+                    <div class="product-desc">${p.desc}</div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="product-price">R$ ${p.price.toFixed(2).replace('.',',')}</span>
+                        <button class="add-btn" onclick="addToCart(${p.id})">Adicionar</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function filterCategory(cat, btn) {
+        document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderProducts(cat);
+    }
+
+    function addToCart(id) {
+        const product = PRODUCTS.find(p => p.id === id);
+        const itemInCart = cart.find(item => item.id === id);
+
+        if (itemInCart) {
+            itemInCart.qty++;
+        } else {
+            cart.push({ ...product, qty: 1 });
+        }
+        updateCartUI();
+    }
+
+    function updateCartUI() {
+        const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        const delivery = document.getElementById('delivery-type').value === 'delivery' ? CONFIG.deliveryFee : 0;
+        
+        document.getElementById('bar-total').innerText = `R$ ${subtotal.toFixed(2).replace('.',',')}`;
+        document.getElementById('cart-subtotal').innerText = `R$ ${subtotal.toFixed(2).replace('.',',')}`;
+        document.getElementById('cart-delivery').innerText = `R$ ${delivery.toFixed(2).replace('.',',')}`;
+        document.getElementById('cart-total-final').innerText = `R$ ${(subtotal + delivery).toFixed(2).replace('.',',')}`;
+
+        const cartList = document.getElementById('cart-items-list');
+        if (cart.length === 0) {
+            cartList.innerHTML = "<p style='text-align:center; padding: 20px;'>Seu carrinho está vazio.</p>";
+        } else {
+            cartList.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <small>R$ ${item.price.toFixed(2)}</small>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button onclick="changeQty(${item.id}, -1)" style="width:25px">-</button>
+                        <span>${item.qty}</span>
+                        <button onclick="changeQty(${item.id}, 1)" style="width:25px">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+
+    function changeQty(id, delta) {
+        const item = cart.find(i => i.id === id);
+        item.qty += delta;
+        if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+        updateCartUI();
+    }
+
+    function toggleCart(show) {
+        document.getElementById('cart-modal').style.display = show ? 'block' : 'none';
+    }
+
+    function handleDeliveryChange() {
+        const type = document.getElementById('delivery-type').value;
+        document.getElementById('address-fields').style.display = type === 'pickup' ? 'none' : 'block';
+        updateCartUI();
+    }
+
+    function handlePaymentChange() {
+        const method = document.getElementById('payment-method').value;
+        document.getElementById('pix-info').style.display = method === 'PIX' ? 'block' : 'none';
+    }
+
+    function sendWhatsApp() {
+        const subtotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        if (subtotal < CONFIG.minOrder) {
+            alert(`Pedido mínimo é de R$ ${CONFIG.minOrder.toFixed(2)}`);
+            return;
+        }
+
+        const name = document.getElementById('cust-name').value;
+        const delType = document.getElementById('delivery-type').value;
+        const address = document.getElementById('cust-address').value;
+        const ref = document.getElementById('cust-ref').value;
+        const payment = document.getElementById('payment-method').value;
+        const obs = document.getElementById('cust-obs').value;
+        const deliveryFee = delType === 'delivery' ? CONFIG.deliveryFee : 0;
+
+        if (!name || (delType === 'delivery' && !address)) {
+            alert("Por favor, preencha nome e endereço.");
+            return;
+        }
+
+        // Formatação da Mensagem
+        let msg = `*Olá, gostaria de confirmar meu pedido:* \n\n`;
+        msg += `*🛒 ITENS:* \n`;
+        cart.forEach(item => {
+            msg += `• ${item.qty}x ${item.name} (R$ ${(item.price * item.qty).toFixed(2)})\n`;
+        });
+
+        msg += `\n*💰 PAGAMENTO:* \n${payment}\n`;
+        
+        msg += `\n*📍 ENTREGA:* \n`;
+        msg += delType === 'pickup' ? `Retirada no Local` : `${address}\nRef: ${ref}`;
+
+        if (obs) msg += `\n\n*📝 OBS:* \n${obs}`;
+
+        msg += `\n\n*💵 TOTAL:* R$ ${(subtotal + deliveryFee).toFixed(2)}`;
+
+        const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+    }
+
+    init();
+</script>
+
+</body>
+</html>
